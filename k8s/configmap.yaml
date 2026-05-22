@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: s3-object-store-config
+  labels:
+    app: s3-object-store
+data:
+  # Application currently hardcodes these in api.py, but we surface them here
+  # so an operator can wire them up later without re-baking the image.
+  S3_STORAGE_BASE_PATH: "/var/lib/s3store"
+  S3_DB_PATH: "/var/lib/s3store/metadata.db"
+  S3_BIND_HOST: "0.0.0.0"
+  S3_BIND_PORT: "8000"
+  LOG_LEVEL: "info"

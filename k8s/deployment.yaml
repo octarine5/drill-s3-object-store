@@ -1,0 +1,80 @@
+# StatefulSet because the application persists state on local disk:
+#   - blob data under /var/lib/s3store/{ssd_tier,hdd_tier,archive_tier,tmp}
+#   - SQLite metadata file (when wired up — currently in-memory by default)
+# Each replica gets its own PVC. Run with replicas: 1 until the app supports
+# a shared metadata backend; a higher replica count would yield divergent state.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: s3-object-store
+  labels:
+    app: s3-object-store
+spec:
+  serviceName: s3-object-store-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: s3-object-store
+  template:
+    metadata:
+      labels:
+        app: s3-object-store
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: app
+          image: s3-object-store:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: s3-object-store-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false  # app writes /tmp symlink target
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: blob-data
+              mountPath: /var/lib/s3store
+  volumeClaimTemplates:
+    - metadata:
+        name: blob-data
+        labels:
+          app: s3-object-store
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        # Omit storageClassName so the cluster default kicks in on
+        # EKS (gp3/gp2), GKE (standard-rwo/pd-balanced), AKS (default).
+        resources:
+          requests:
+            storage: 20Gi

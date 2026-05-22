@@ -1,0 +1,32 @@
+# Headless service required by the StatefulSet for stable DNS per pod
+# (e.g. s3-object-store-0.s3-object-store-headless.<ns>.svc).
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-object-store-headless
+  labels:
+    app: s3-object-store
+spec:
+  clusterIP: None
+  selector:
+    app: s3-object-store
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+# Client-facing ClusterIP. Front this with an Ingress / Gateway for external traffic.
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-object-store
+  labels:
+    app: s3-object-store
+spec:
+  type: ClusterIP
+  selector:
+    app: s3-object-store
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

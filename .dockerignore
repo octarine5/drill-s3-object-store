@@ -1,0 +1,39 @@
+# VCS
+.git
+.gitignore
+.github
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.egg-info
+.eggs
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.tox
+
+# Virtualenvs
+.venv
+venv
+env
+
+# Editor / OS
+.idea
+.vscode
+.DS_Store
+*.swp
+
+# Build artifacts
+build
+dist
+
+# Project
+tests
+*.md
+!DEPLOY.md
+k8s
+Dockerfile
+.dockerignore
